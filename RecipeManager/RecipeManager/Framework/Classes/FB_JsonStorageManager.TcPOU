@@ -25,7 +25,8 @@ VAR
 	fbFileRead	: FB_FILEREAD;
 		
 	//Write process
-	eStateWrite	: E_StateWrite := E_StateWrite.Idle ;
+	eStateWrite			: E_StateWrite := E_StateWrite.Idle ;
+	eStateSaveToStorage	: E_StateSaveToStorage := E_StateSaveToStorage.Idle ;
 	_bReqWrite 			: BOOL := FALSE;
 	_bWriteActive 		: BOOL := FALSE;
 	_cbLen 				: UDINT;
@@ -33,8 +34,10 @@ VAR
 	_bExecuteWrite 		: BOOL	:= FALSE;
 	_bExecuteCloseWrite : BOOL	:= FALSE;
 	_retValWrite		: BOOL := FALSE;
+	
 	//Read process
 	eStateRead	: E_StateRead := E_StateRead.Idle ;
+	_rTrigFlag	: R_TRIG;
 	_bReqRead			: BOOL := FALSE;
 	_bReadActive 		: BOOL := FALSE;
 	_bExecuteOpenRead  	: BOOL 	:= FALSE;
@@ -246,10 +249,15 @@ VAR_IN_OUT
 END_VAR
 ]]></Declaration>
       <Implementation>
-        <ST><![CDATA[MEMSET(ADR(iCollection.RecipeStorage), 0, SIZEOF(iCollection.RecipeStorage));
+        <ST><![CDATA[LoadFromStorage := FALSE;		
 _bReqRead := TRUE;
 _retValRead 	:= _ReadFile();
+_rTrigFlag ( CLK := _retValRead );
 
+IF _rTrigFlag.Q THEN
+	MEMSET(ADR(iCollection.RecipeStorage), 0, SIZEOF(iCollection.RecipeStorage));
+END_IF
+ 
 IF _retValRead THEN
 	
 	fbJsonDataType.SetSymbolFromJson(
@@ -265,6 +273,8 @@ IF _retValRead THEN
 		nData := SIZEOF(iCollection.RecipeStorage),
 		pData := ADR(iCollection.RecipeStorage)
 	);
+	
+	LoadFromStorage := TRUE;
 
 END_IF]]></ST>
       </Implementation>
@@ -278,32 +288,52 @@ END_VAR
 ]]></Declaration>
       <Implementation>
         <ST><![CDATA[(*SAX Writer Json veya XML verisini parca parca yani bir stream olarak olusturan bir yazicidir*)
+SaveToStorage := FALSE;
 
-fbJsonSaxWriter.ResetDocument();	// Stream de yazilacak mevcut Json icerigini temizler, clear start
-fbJsonSaxWriter.StartObject();		// Json yapimizda daha sonra eklenecek yapilar icin obje acar { 
+CASE eStateSaveToStorage OF
 
-sTimeStamp := ULINT_TO_STRING(F_GetSystemTime()); 
-fbJsonSaxWriter.AddKeyString('TimeStamp', sTimeStamp);  // Json'a TimeStamp key'ini ekler, bu key'e sTimeStamp string degeri atanir 
-fbJsonSaxWriter.AddKeyNumber('RecipeCount', iCollection.RecipeCount); // Json’a "RecipeCount" key’ini ekler, bu key'e iCollection.RecipeCount sayisal degerini ekler
+E_StateSaveToStorage.Idle:
 
-fbJsonSaxWriter.AddKey('Collection'); // Json'a collection adinda bir key ekler
+	fbJsonSaxWriter.ResetDocument();	
+	eStateSaveToStorage := E_StateSaveToStorage.CreateJson;
+	
+E_StateSaveToStorage.CreateJson:
 
-fbJsonSaxWriter.StartArray(); // Collection key'i icin Json iceriginde array acilir
-	FOR saveIndex := 1 TO iCollection.RecipeCount DO // plc'de bulunan arraydeki memeber adreslerinden gelen value ile ST_Recipe Data type'inda json'da olusturulan arrayi doldurur. 
+	fbJsonSaxWriter.StartObject();		
+	sTimeStamp := ULINT_TO_STRING(F_GetSystemTime()); 
+	fbJsonSaxWriter.AddKeyString('TimeStamp', sTimeStamp);  
+	fbJsonSaxWriter.AddKeyNumber('RecipeCount', iCollection.RecipeCount); 
+	
+	fbJsonSaxWriter.AddKey('Collection'); 
+	
+	fbJsonSaxWriter.StartArray(); 
+	FOR saveIndex := 1 TO iCollection.RecipeCount DO  
 		fbJsonDataType.AddJsonValueFromSymbol(
     			fbWriter := fbJsonSaxWriter,
     			sDatatype := 'ST_Recipe',
 				nData := SIZEOF(ST_Recipe),
 				pData := ADR(iCollection.RecipeStorage[saveIndex]));
 	END_FOR			
-fbJsonSaxWriter.EndArray();	  // Json icerigindeki array kapatilir.
-fbJsonSaxWriter.EndObject();  // Json Objesi kapatilir }
+	fbJsonSaxWriter.EndArray();	  
+	fbJsonSaxWriter.EndObject();
+  
+  	fbJsonSaxWriter.CopyDocument(sJsonToWrite, SIZEOF(sJsonToWrite)); 
 	
-fbJsonSaxWriter.CopyDocument(sJsonToWrite, SIZEOF(sJsonToWrite)); // Json icerigi CopyDocument ile sJsonToWrite degiskenine yazilir.
+	eStateSaveToStorage := E_StateSaveToStorage.WriteJson;
 
-_bReqWrite := TRUE;
-_retValWrite 	:= _WriteFile();
-SaveToStorage	:= _retValWrite;]]></ST>
+E_StateSaveToStorage.WriteJson:
+
+	_bReqWrite := TRUE;
+	_retValWrite 	:= _WriteFile();
+	SaveToStorage	:= _retValWrite;
+	IF _retValWrite THEN
+		eStateSaveToStorage := E_StateSaveToStorage.Idle;
+	END_IF
+	
+ELSE
+    eStateSaveToStorage := E_StateSaveToStorage.Idle;
+END_CASE
+]]></ST>
       </Implementation>
     </Method>
   </POU>

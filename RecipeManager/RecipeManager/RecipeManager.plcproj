@@ -33,6 +33,9 @@
     <Compile Include="Framework\Types\E_StateRead.TcDUT">
       <SubType>Code</SubType>
     </Compile>
+    <Compile Include="Framework\Types\E_StateSaveToStorage.TcDUT">
+      <SubType>Code</SubType>
+    </Compile>
     <Compile Include="Framework\Types\ST_Recipe.TcDUT">
       <SubType>Code</SubType>
     </Compile>

@@ -53,12 +53,13 @@ VAR_INPUT
 END_VAR
 ]]></Declaration>
       <Implementation>
-        <ST><![CDATA[IF  _recipeCollection.RecipeCount < UPPER_BOUND(_recipeCollection.RecipeStorage, 1) 
-	AND _recipeCollection.RecipeCount > 0 THEN
+        <ST><![CDATA[AddRecipe := FALSE;
+IF  _recipeCollection.RecipeCount < UPPER_BOUND(_recipeCollection.RecipeStorage, 1) THEN
 	IF _ValidateRecipe(stRecipe) THEN
 		stRecipe.RecipeValid := TRUE;
 		_recipeCollection.RecipeStorage[_recipeCollection.RecipeCount+1] := stRecipe;
 		_recipeCollection.RecipeCount := _recipeCollection.RecipeCount +1;
+		AddRecipe := TRUE;
 	END_IF
 END_IF]]></ST>
       </Implementation>
