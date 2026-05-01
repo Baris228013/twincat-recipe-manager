@@ -1,0 +1,18 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <DUT Name="E_StateWrite" Id="{3abf5d38-f774-4e28-a00c-6952ba0f9423}">
+    <Declaration><![CDATA[{attribute 'qualified_only'}
+{attribute 'strict'}
+{attribute 'to_string'}
+TYPE E_StateWrite :
+(
+	Idle 		:= 0,
+	OpenFile 	:= 10,
+	WriteFile	:= 20,
+	CloseFile	:= 30,
+	Error		:= 999
+);
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

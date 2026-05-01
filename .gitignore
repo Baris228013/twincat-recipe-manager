@@ -1,0 +1,8 @@
+.vs/
+**/_Boot/
+**/_CompileInfo/
+**/_Libraries/
+*.tmc
+*.tclrs
+*.compiled-library*
+*.bak

@@ -1,0 +1,14 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="MAIN" Id="{f7455d91-4e99-4fd4-94a9-2bf878559f82}" SpecialFunc="None">
+    <Declaration><![CDATA[PROGRAM MAIN
+VAR
+	fbJsonStorageManager	:	FB_JsonStorageManager;
+	fbRecipeManager			:	FB_RecipeManager(iStorageHandler := fbJsonStorageManager); 
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[]]></ST>
+    </Implementation>
+  </POU>
+</TcPlcObject>

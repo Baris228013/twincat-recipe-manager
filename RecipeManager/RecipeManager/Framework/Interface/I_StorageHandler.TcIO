@@ -1,0 +1,21 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <Itf Name="I_StorageHandler" Id="{fba7d2e5-cc9b-42da-a4d0-b9956d2533ac}">
+    <Declaration><![CDATA[INTERFACE I_StorageHandler
+]]></Declaration>
+    <Method Name="LoadFromStorage" Id="{44dee4f5-518a-4af0-9d6d-071cc01e7da0}">
+      <Declaration><![CDATA[METHOD LoadFromStorage : BOOL
+VAR_IN_OUT
+	iCollection : ST_RecipeCollection;
+END_VAR
+]]></Declaration>
+    </Method>
+    <Method Name="SaveToStorage" Id="{04aa57f8-7234-4edd-9bfd-66b160bac11e}">
+      <Declaration><![CDATA[METHOD SaveToStorage : BOOL
+VAR_INPUT
+	iCollection : ST_RecipeCollection;
+END_VAR
+]]></Declaration>
+    </Method>
+  </Itf>
+</TcPlcObject>

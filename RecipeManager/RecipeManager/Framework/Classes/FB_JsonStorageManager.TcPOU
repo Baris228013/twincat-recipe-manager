@@ -1,0 +1,310 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="FB_JsonStorageManager" Id="{0d154f76-3e80-4eb3-818c-e69ad7ecbe29}" SpecialFunc="None">
+    <Declaration><![CDATA[FUNCTION_BLOCK FB_JsonStorageManager IMPLEMENTS I_StorageHandler
+VAR_INPUT
+END_VAR
+VAR_OUTPUT
+	nErrorId 	: UDINT;
+END_VAR
+VAR
+	fbJsonSaxWriter	: FB_JsonSaxWriter;   		// Json stream writer (SAX -> simple api xlm)
+	fbJsonDataType	: FB_JsonReadWriteDatatype; // Class manages to type conversation between Jsons and PLC data types 
+	
+	saveIndex	: INT;
+	loadIndex	: INT;
+	
+	sTimeStamp	: STRING;
+	
+	sJsonToWrite	: STRING;
+	sJsonFromRead	: STRING;
+	
+	fbFileOpen	: FB_FILEOPEN;
+	fbFileWrite	: FB_FILEWRITE;
+	fbFileClose : FB_FILECLOSE;
+	fbFileRead	: FB_FILEREAD;
+		
+	//Write process
+	eStateWrite	: E_StateWrite := E_StateWrite.Idle ;
+	_bReqWrite 			: BOOL := FALSE;
+	_bWriteActive 		: BOOL := FALSE;
+	_cbLen 				: UDINT;
+	_bExecuteOpenWrite  : BOOL 	:= FALSE;
+	_bExecuteWrite 		: BOOL	:= FALSE;
+	_bExecuteCloseWrite : BOOL	:= FALSE;
+	_retValWrite		: BOOL := FALSE;
+	//Read process
+	eStateRead	: E_StateRead := E_StateRead.Idle ;
+	_bReqRead			: BOOL := FALSE;
+	_bReadActive 		: BOOL := FALSE;
+	_bExecuteOpenRead  	: BOOL 	:= FALSE;
+	_bExecuteRead 		: BOOL	:= FALSE;
+	_bExecuteCloseRead 	: BOOL	:= FALSE;
+	_retValRead			: BOOL := FALSE;
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[
+]]></ST>
+    </Implementation>
+    <Method Name="_ReadFile" Id="{05b5c66d-3321-4e27-8dd9-c149622dd645}">
+      <Declaration><![CDATA[METHOD PRIVATE _ReadFile : BOOL
+VAR_INPUT
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[_ReadFile := FALSE;
+
+CASE eStateRead OF
+	
+    E_StateRead.Idle:  
+		_bExecuteOpenRead 	:= FALSE;
+		_bExecuteRead 		:= FALSE;
+		_bExecuteCloseRead 	:= FALSE;    
+		IF _bReqRead THEN
+			_bReqRead := FALSE;
+			sJsonFromRead := '';
+			_bReadActive := TRUE;
+			eStateRead := E_StateRead.OpenFile;
+			_bExecuteOpenRead := TRUE;
+		END_IF
+
+    E_StateRead.OpenFile:
+		
+		fbFileOpen( sNetId := '',
+				sPathName := 'C:\Users\gimba_b2bk\Desktop\Git\recipe_storage\recipes.json',
+				nMode := FOPEN_MODEREAD,
+				ePath := PATH_GENERIC,
+				bExecute := _bExecuteOpenRead,
+				tTimeout := T#5S );
+
+			_bExecuteOpenRead := FALSE;
+		
+		IF NOT fbFileOpen.bBusy AND NOT fbFileOpen.bError THEN
+			eStateRead := E_StateRead.ReadFile;
+			_bExecuteRead := TRUE;
+		ELSIF NOT fbFileOpen.bBusy AND fbFileOpen.bError THEN
+			nErrorId := fbFileOpen.nErrId;
+			eStateRead := E_StateRead.Error;
+		END_IF	
+
+    E_StateRead.ReadFile:
+		
+		fbFileRead( sNetId := '',
+				 hFile := fbFileOpen.hFile, 
+				 pReadBuff := ADR(sJsonFromRead),
+				 cbReadLen := SIZEOF(sJsonFromRead) - 1,  // -1 '/0' null terminator icindir
+				 bExecute := _bExecuteRead,
+				 tTimeout := T#5S );
+
+			_bExecuteRead := FALSE;
+			
+		IF NOT fbFileRead.bBusy THEN 
+			IF fbFileRead.bError THEN
+				nErrorId := fbFileRead.nErrId;
+				eStateRead :=E_StateRead.Error;
+			ELSE 
+				eStateRead := E_StateRead.CloseFile;
+			    _bExecuteCloseRead := TRUE;
+			END_IF
+		END_IF
+
+   E_StateRead.CloseFile:
+		
+		fbFileClose( sNetId := '',
+					 hFile := fbFileOpen.hFile, 
+					 bExecute := _bExecuteCloseRead,
+					 tTimeout := T#5S );
+					 
+			_bExecuteCloseRead := FALSE;
+		
+		IF NOT fbFileClose.bBusy AND NOT fbFileClose.bError THEN	
+			eStateRead := E_StateRead.Idle;
+			_bReadActive := FALSE;
+			_ReadFile := TRUE;
+		ELSIF NOT fbFileClose.bBusy AND fbFileClose.bError THEN	
+			nErrorId := fbFileClose.nErrId;
+			eStateRead := E_StateRead.Error;
+		END_IF	
+		
+	E_StateRead.Error:
+        //Retry will be programmed later
+		_bExecuteOpenRead := FALSE;
+		_bExecuteRead := FALSE;
+		_bExecuteCloseRead := FALSE;
+		_bReadActive := FALSE;
+
+ELSE
+    eStateRead := E_StateRead.Idle;
+END_CASE]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="_WriteFile" Id="{c67346c3-619c-41f7-8d60-b958347ba69b}">
+      <Declaration><![CDATA[METHOD PRIVATE _WriteFile : BOOL
+VAR_INPUT
+END_VAR
+VAR
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[_WriteFile := FALSE;
+
+
+CASE eStateWrite OF
+	
+   E_StateWrite.Idle:  
+		_bExecuteOpenWrite := FALSE;
+		_bExecuteWrite := FALSE;
+		_bExecuteCloseWrite := FALSE;    
+		IF _bReqWrite THEN
+			_bReqWrite := FALSE;
+			_bWriteActive := TRUE;
+			eStateWrite:=E_StateWrite.OpenFile;
+			_cbLen := LEN(sJsonToWrite);
+			_bExecuteOpenWrite := TRUE;
+		END_IF 
+
+    E_StateWrite.OpenFile:
+		
+		fbFileOpen( sNetId := '',
+				sPathName := 'C:\Users\gimba_b2bk\Desktop\Git\recipe_storage\recipes.json',
+				nMode := FOPEN_MODEWRITE,
+				ePath := PATH_GENERIC,
+				bExecute := _bExecuteOpenWrite,
+				tTimeout := T#5S );
+
+			_bExecuteOpenWrite := FALSE;
+		
+		IF NOT fbFileOpen.bBusy	AND NOT fbFileOpen.bError THEN
+			eStateWrite := E_StateWrite.WriteFile;
+			_bExecuteWrite := TRUE;
+		ELSIF NOT fbFileOpen.bBusy	AND fbFileOpen.bError THEN
+			nErrorId := fbFileOpen.nErrId;
+			eStateWrite := E_StateWrite.Error;
+		END_IF	
+		
+    E_StateWrite.WriteFile:
+		
+		fbFileWrite( sNetId := '',
+				 hFile := fbFileOpen.hFile, 
+				 pWriteBuff := ADR(sJsonToWrite),
+				 cbWriteLen := _cbLen,
+				 bExecute := _bExecuteWrite,
+				 tTimeout := T#5S );
+
+			_bExecuteWrite := FALSE;
+			
+		IF NOT fbFileWrite.bBusy THEN 
+			IF fbFileWrite.bError THEN
+				nErrorId := fbFileWrite.nErrId;
+				eStateWrite := E_StateWrite.Error;
+			ELSIF fbFileWrite.cbWrite = _cbLen THEN
+				eStateWrite := E_StateWrite.CloseFile;
+			    _bExecuteCloseWrite := TRUE;
+			ELSIF fbFileWrite.cbWrite <> _cbLen THEN
+				// partial write behavior and external error id will be defined later
+				eStateWrite := E_StateWrite.Error;
+			END_IF
+		END_IF
+    E_StateWrite.CloseFile:
+		
+		fbFileClose( sNetId := '',
+					 hFile := fbFileOpen.hFile, 
+					 bExecute := _bExecuteCloseWrite,
+					 tTimeout := T#5S );
+					 
+			_bExecuteCloseWrite := FALSE;
+		
+		IF NOT fbFileClose.bBusy AND NOT fbFileClose.bError THEN	
+			eStateWrite := E_StateWrite.Idle;
+			_bWriteActive := FALSE;
+			_WriteFile := TRUE;
+		ELSIF NOT fbFileClose.bBusy AND fbFileClose.bError THEN	
+			nErrorId := fbFileClose.nErrId;
+			eStateWrite := E_StateWrite.Error;
+		END_IF	
+		
+	E_StateWrite.Error:
+        //Retry will be programmed later
+		_bExecuteOpenWrite := FALSE;
+		_bExecuteWrite := FALSE;
+		_bExecuteCloseWrite := FALSE;
+		_bWriteActive := FALSE;
+ELSE
+    eStateWrite := E_StateWrite.Idle;
+END_CASE
+
+
+	]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="LoadFromStorage" Id="{e9f22528-5d06-483e-9bf9-dcc938fe8351}">
+      <Declaration><![CDATA[{warning 'Add method implementation '}
+METHOD LoadFromStorage : BOOL
+VAR_IN_OUT
+	iCollection	: ST_RecipeCollection;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[MEMSET(ADR(iCollection.RecipeStorage), 0, SIZEOF(iCollection.RecipeStorage));
+_bReqRead := TRUE;
+_retValRead 	:= _ReadFile();
+
+IF _retValRead THEN
+	
+	fbJsonDataType.SetSymbolFromJson(
+		sJson := sJsonFromRead,
+		sDatatype := 'RecipeCount',
+		nData := SIZEOF(iCollection.RecipeCount),
+		pData := ADR(iCollection.RecipeCount)
+	);
+	
+	fbJsonDataType.SetSymbolFromJson(
+		sJson := sJsonFromRead,
+		sDatatype := 'Collection',
+		nData := SIZEOF(iCollection.RecipeStorage),
+		pData := ADR(iCollection.RecipeStorage)
+	);
+
+END_IF]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="SaveToStorage" Id="{5a4f951b-6546-43fc-a74e-374e655e075e}">
+      <Declaration><![CDATA[{warning 'Add method implementation '}
+METHOD SaveToStorage : BOOL
+VAR_INPUT
+	iCollection	: ST_RecipeCollection;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[(*SAX Writer Json veya XML verisini parca parca yani bir stream olarak olusturan bir yazicidir*)
+
+fbJsonSaxWriter.ResetDocument();	// Stream de yazilacak mevcut Json icerigini temizler, clear start
+fbJsonSaxWriter.StartObject();		// Json yapimizda daha sonra eklenecek yapilar icin obje acar { 
+
+sTimeStamp := ULINT_TO_STRING(F_GetSystemTime()); 
+fbJsonSaxWriter.AddKeyString('TimeStamp', sTimeStamp);  // Json'a TimeStamp key'ini ekler, bu key'e sTimeStamp string degeri atanir 
+fbJsonSaxWriter.AddKeyNumber('RecipeCount', iCollection.RecipeCount); // Json’a "RecipeCount" key’ini ekler, bu key'e iCollection.RecipeCount sayisal degerini ekler
+
+fbJsonSaxWriter.AddKey('Collection'); // Json'a collection adinda bir key ekler
+
+fbJsonSaxWriter.StartArray(); // Collection key'i icin Json iceriginde array acilir
+	FOR saveIndex := 1 TO iCollection.RecipeCount DO // plc'de bulunan arraydeki memeber adreslerinden gelen value ile ST_Recipe Data type'inda json'da olusturulan arrayi doldurur. 
+		fbJsonDataType.AddJsonValueFromSymbol(
+    			fbWriter := fbJsonSaxWriter,
+    			sDatatype := 'ST_Recipe',
+				nData := SIZEOF(ST_Recipe),
+				pData := ADR(iCollection.RecipeStorage[saveIndex]));
+	END_FOR			
+fbJsonSaxWriter.EndArray();	  // Json icerigindeki array kapatilir.
+fbJsonSaxWriter.EndObject();  // Json Objesi kapatilir }
+	
+fbJsonSaxWriter.CopyDocument(sJsonToWrite, SIZEOF(sJsonToWrite)); // Json icerigi CopyDocument ile sJsonToWrite degiskenine yazilir.
+
+_bReqWrite := TRUE;
+_retValWrite 	:= _WriteFile();
+SaveToStorage	:= _retValWrite;]]></ST>
+      </Implementation>
+    </Method>
+  </POU>
+</TcPlcObject>

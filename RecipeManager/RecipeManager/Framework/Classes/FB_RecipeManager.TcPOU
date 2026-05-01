@@ -1,0 +1,159 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="FB_RecipeManager" Id="{2390e81b-9daa-44d8-9eee-4394a9dc4ebb}" SpecialFunc="None">
+    <Declaration><![CDATA[FUNCTION_BLOCK FB_RecipeManager
+VAR_INPUT
+END_VAR
+VAR_OUTPUT
+END_VAR
+VAR
+	_recipeCollection	: ST_RecipeCollection;
+	_storageHandler 	: I_StorageHandler;
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[]]></ST>
+    </Implementation>
+    <Folder Name="FB_Init" Id="{21e1a5fa-1165-4112-897e-d58f305c00da}" />
+    <Method Name="_ValidateRecipe" Id="{c0342323-0451-4f69-bd4c-b257ca89c206}">
+      <Declaration><![CDATA[METHOD PRIVATE _ValidateRecipe : BOOL
+VAR_INPUT
+	stRecipe	: ST_Recipe;
+END_VAR
+VAR
+	_index 		: INT;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[_ValidateRecipe := FALSE;
+
+FOR _index := 1 TO _recipeCollection.RecipeCount DO 
+	IF stRecipe.RecipeID = _recipeCollection.RecipeStorage[_index].RecipeID THEN
+		RETURN;
+	END_IF
+END_FOR
+
+
+IF stRecipe.RecipeID > 0 AND LEN(stRecipe.RecipeName) < 50 AND stRecipe.Acceleration < 100.0
+	AND stRecipe.Deceleration < 100.0 AND stRecipe.Velocity < 1000.0 AND stRecipe.Velocity > 0.0
+	AND stRecipe.TimeOut > T#0S THEN
+	_ValidateRecipe := TRUE;
+ELSE
+	_ValidateRecipe := FALSE;
+END_IF
+
+
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="AddRecipe" Id="{fb389e6e-d302-4fc9-bc80-d61513fc082d}">
+      <Declaration><![CDATA[METHOD PUBLIC AddRecipe : BOOL
+VAR_INPUT
+	stRecipe	: ST_Recipe;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF  _recipeCollection.RecipeCount < UPPER_BOUND(_recipeCollection.RecipeStorage, 1) 
+	AND _recipeCollection.RecipeCount > 0 THEN
+	IF _ValidateRecipe(stRecipe) THEN
+		stRecipe.RecipeValid := TRUE;
+		_recipeCollection.RecipeStorage[_recipeCollection.RecipeCount+1] := stRecipe;
+		_recipeCollection.RecipeCount := _recipeCollection.RecipeCount +1;
+	END_IF
+END_IF]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="DeleteRecipe" Id="{bd07a173-019f-4543-947c-a536659bf550}">
+      <Declaration><![CDATA[METHOD PUBLIC DeleteRecipe : BOOL;
+VAR_INPUT
+	RecipeID	: UINT;
+END_VAR
+VAR
+	_searchIndex : INT;
+	_shiftIndex  : INT;
+END_VAR]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[DeleteRecipe := FALSE;
+
+IF _recipeCollection.RecipeCount = 0 THEN
+    RETURN;
+END_IF
+
+
+FOR _searchIndex := 1 TO _recipeCollection.RecipeCount DO
+	IF _recipeCollection.RecipeStorage[_searchIndex].RecipeID = RecipeID THEN
+		_shiftIndex := _searchIndex;
+		EXIT;
+	ELSIF _searchIndex = _recipeCollection.RecipeCount THEN
+		RETURN;
+	END_IF
+END_FOR
+
+_recipeCollection.RecipeCount := _recipeCollection.RecipeCount -1;
+
+FOR _shiftIndex := _shiftIndex  TO _recipeCollection.RecipeCount DO
+	_recipeCollection.RecipeStorage[_shiftIndex] := _recipeCollection.RecipeStorage[_shiftIndex+1];
+END_FOR
+
+MEMSET( ADR(_recipeCollection.RecipeStorage[_recipeCollection.RecipeCount+1]), 0 , 
+		SIZEOF(_recipeCollection.RecipeStorage[_recipeCollection.RecipeCount+1]));
+
+DeleteRecipe := TRUE;
+
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="FB_Init" Id="{28594744-3a53-4b4f-aa1b-16418fa81118}" FolderPath="FB_Init\">
+      <Declaration><![CDATA[//FB_Init is always available implicitly and it is used primarily for initialization.
+//The return value is not evaluated. For a specific influence, you can also declare the
+//methods explicitly and provide additional code there with the standard initialization
+//code. You can evaluate the return value.
+METHOD FB_Init: BOOL
+VAR_INPUT
+    bInitRetains: BOOL; // TRUE: the retain variables are initialized (reset warm / reset cold)
+    bInCopyCode: BOOL;  // TRUE: the instance will be copied to the copy code afterward (online change)   
+	iStorageHandler	:	I_StorageHandler;
+END_VAR]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[
+_storageHandler := iStorageHandler;]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="GetRecipeById" Id="{4d551fe5-ce9d-43c4-b859-8c8645e1ed5a}">
+      <Declaration><![CDATA[METHOD GetRecipeById : ST_Recipe
+VAR_INPUT
+	RecipeID	: UINT;
+END_VAR
+VAR
+	_index		: INT;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[FOR _index := 1 TO _recipeCollection.RecipeCount DO
+	IF _recipeCollection.RecipeStorage[_index].RecipeID = RecipeID THEN
+	GetRecipeById := _recipeCollection.RecipeStorage[_index];
+	RETURN;	
+	END_IF
+END_FOR]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="LoadFromStorage" Id="{f7155a19-8b10-401a-bd8e-4bec7c883b7c}">
+      <Declaration><![CDATA[METHOD PUBLIC LoadFromStorage : BOOL;
+VAR_INPUT
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[LoadFromStorage := _storageHandler.LoadFromStorage(iCollection := _recipeCollection);]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="SaveToStorage" Id="{63ea1ebc-a3d5-4c66-9eb0-3878637a9bc3}">
+      <Declaration><![CDATA[METHOD PUBLIC SaveToStorage : BOOL;
+VAR_INPUT
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[SaveToStorage := _storageHandler.SaveToStorage(iCollection := _recipeCollection);]]></ST>
+      </Implementation>
+    </Method>
+  </POU>
+</TcPlcObject>

@@ -1,0 +1,18 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <DUT Name="E_StateRead" Id="{3527b8f1-34a1-48c8-a9d5-cf6574b29cac}">
+    <Declaration><![CDATA[{attribute 'qualified_only'}
+{attribute 'strict'}
+{attribute 'to_string'}
+TYPE E_StateRead :
+(
+	Idle 		:= 0,
+	OpenFile 	:= 10,
+	ReadFile	:= 20,
+	CloseFile	:= 30,
+	Error		:= 999
+);
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>
