@@ -27,13 +27,16 @@
     <Compile Include="Framework\Interface\I_StorageHandler.TcIO">
       <SubType>Code</SubType>
     </Compile>
+    <Compile Include="Framework\Types\E_StateFromStorage.TcDUT">
+      <SubType>Code</SubType>
+    </Compile>
     <Compile Include="Framework\Types\E_StateWrite.TcDUT">
       <SubType>Code</SubType>
     </Compile>
     <Compile Include="Framework\Types\E_StateRead.TcDUT">
       <SubType>Code</SubType>
     </Compile>
-    <Compile Include="Framework\Types\E_StateSaveToStorage.TcDUT">
+    <Compile Include="Framework\Types\E_StateToStorage.TcDUT">
       <SubType>Code</SubType>
     </Compile>
     <Compile Include="Framework\Types\ST_Recipe.TcDUT">

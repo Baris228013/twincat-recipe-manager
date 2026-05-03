@@ -26,7 +26,7 @@ VAR
 		
 	//Write process
 	eStateWrite			: E_StateWrite := E_StateWrite.Idle ;
-	eStateSaveToStorage	: E_StateSaveToStorage := E_StateSaveToStorage.Idle ;
+	eStateToStorage		: E_StateToStorage := E_StateToStorage.Idle ;
 	_bReqWrite 			: BOOL := FALSE;
 	_bWriteActive 		: BOOL := FALSE;
 	_cbLen 				: UDINT;
@@ -36,8 +36,8 @@ VAR
 	_retValWrite		: BOOL := FALSE;
 	
 	//Read process
-	eStateRead	: E_StateRead := E_StateRead.Idle ;
-	_rTrigFlag	: R_TRIG;
+	eStateRead			: E_StateRead := E_StateRead.Idle ;
+	eStateFromStorage	: E_StateFromStorage := E_StateFromStorage.Idle ;
 	_bReqRead			: BOOL := FALSE;
 	_bReadActive 		: BOOL := FALSE;
 	_bExecuteOpenRead  	: BOOL 	:= FALSE;
@@ -249,34 +249,44 @@ VAR_IN_OUT
 END_VAR
 ]]></Declaration>
       <Implementation>
-        <ST><![CDATA[LoadFromStorage := FALSE;		
-_bReqRead := TRUE;
-_retValRead 	:= _ReadFile();
-_rTrigFlag ( CLK := _retValRead );
+        <ST><![CDATA[CASE eStateFromStorage OF
+	
+	E_StateFromStorage.Idle:
+		LoadFromStorage := FALSE;
+		_bReqRead := TRUE;
+		eStateFromStorage := E_StateFromStorage.ReadJson;
 
-IF _rTrigFlag.Q THEN
-	MEMSET(ADR(iCollection.RecipeStorage), 0, SIZEOF(iCollection.RecipeStorage));
-END_IF
- 
-IF _retValRead THEN
+	E_StateFromStorage.ReadJson:
 	
-	fbJsonDataType.SetSymbolFromJson(
-		sJson := sJsonFromRead,
-		sDatatype := 'RecipeCount',
-		nData := SIZEOF(iCollection.RecipeCount),
-		pData := ADR(iCollection.RecipeCount)
-	);
+		_retValRead 	:= _ReadFile();
+		IF _retValRead THEN 
+			MEMSET(ADR(iCollection.RecipeStorage), 0, SIZEOF(iCollection.RecipeStorage));
+			eStateFromStorage := E_StateFromStorage.ParseJson;
+		END_IF
 	
-	fbJsonDataType.SetSymbolFromJson(
-		sJson := sJsonFromRead,
-		sDatatype := 'Collection',
-		nData := SIZEOF(iCollection.RecipeStorage),
-		pData := ADR(iCollection.RecipeStorage)
-	);
+	E_StateFromStorage.ParseJson: 
 	
-	LoadFromStorage := TRUE;
+		fbJsonDataType.SetSymbolFromJson(
+			sJson := sJsonFromRead,
+			sDatatype := 'RecipeCount',
+			nData := SIZEOF(iCollection.RecipeCount),
+			pData := ADR(iCollection.RecipeCount)
+		);
+		
+		fbJsonDataType.SetSymbolFromJson(
+			sJson := sJsonFromRead,
+			sDatatype := 'Collection',
+			nData := SIZEOF(iCollection.RecipeStorage),
+			pData := ADR(iCollection.RecipeStorage)
+		);
+		
+		LoadFromStorage := TRUE;
+		eStateFromStorage := E_StateFromStorage.Idle;	
+ELSE
+    eStateFromStorage := E_StateFromStorage.Idle;
+END_CASE
 
-END_IF]]></ST>
+]]></ST>
       </Implementation>
     </Method>
     <Method Name="SaveToStorage" Id="{5a4f951b-6546-43fc-a74e-374e655e075e}">
@@ -290,14 +300,14 @@ END_VAR
         <ST><![CDATA[(*SAX Writer Json veya XML verisini parca parca yani bir stream olarak olusturan bir yazicidir*)
 SaveToStorage := FALSE;
 
-CASE eStateSaveToStorage OF
+CASE eStateToStorage OF
 
-E_StateSaveToStorage.Idle:
+E_StateToStorage.Idle:
 
 	fbJsonSaxWriter.ResetDocument();	
-	eStateSaveToStorage := E_StateSaveToStorage.CreateJson;
+	eStateToStorage := E_StateToStorage.CreateJson;
 	
-E_StateSaveToStorage.CreateJson:
+E_StateToStorage.CreateJson:
 
 	fbJsonSaxWriter.StartObject();		
 	sTimeStamp := ULINT_TO_STRING(F_GetSystemTime()); 
@@ -319,19 +329,20 @@ E_StateSaveToStorage.CreateJson:
   
   	fbJsonSaxWriter.CopyDocument(sJsonToWrite, SIZEOF(sJsonToWrite)); 
 	
-	eStateSaveToStorage := E_StateSaveToStorage.WriteJson;
+	eStateToStorage := E_StateToStorage.WriteJson;
 
-E_StateSaveToStorage.WriteJson:
+E_StateToStorage.WriteJson:
 
 	_bReqWrite := TRUE;
 	_retValWrite 	:= _WriteFile();
-	SaveToStorage	:= _retValWrite;
+	
 	IF _retValWrite THEN
-		eStateSaveToStorage := E_StateSaveToStorage.Idle;
+		eStateToStorage := E_StateToStorage.Idle;
+		SaveToStorage	:= _retValWrite;
 	END_IF
 	
 ELSE
-    eStateSaveToStorage := E_StateSaveToStorage.Idle;
+    eStateToStorage := E_StateToStorage.Idle;
 END_CASE
 ]]></ST>
       </Implementation>

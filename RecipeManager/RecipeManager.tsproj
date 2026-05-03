@@ -10,7 +10,7 @@
 		</System>
 		<Plc>
 			<Project GUID="{F0F23B7C-0D14-4375-A30D-EF783E694791}" Name="RecipeManager" PrjFilePath="RecipeManager\RecipeManager.plcproj" TmcFilePath="RecipeManager\RecipeManager.tmc" ReloadTmc="true" AmsPort="851" FileArchiveSettings="#x000e" SymbolicMapping="true">
-				<Instance Id="#x08502000" TcSmClass="TComPlcObjDef" KeepUnrestoredLinks="2" TmcHash="{99BB5202-34AE-15F7-3043-C033BD2893BD}" TmcPath="RecipeManager\RecipeManager.tmc">
+				<Instance Id="#x08502000" TcSmClass="TComPlcObjDef" KeepUnrestoredLinks="2" TmcHash="{50303D92-E1DA-18DE-5605-D48ACBB22E88}" TmcPath="RecipeManager\RecipeManager.tmc">
 					<Name>RecipeManager Instance</Name>
 					<CLSID ClassFactory="TcPlc30">{08500001-0000-0000-F000-000000000064}</CLSID>
 					<Contexts>
