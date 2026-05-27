@@ -1,0 +1,13 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <DUT Name="ST_RecipeCollectionRead" Id="{2aa4539e-4451-47c8-8aca-df7a553af61b}">
+    <Declaration><![CDATA[TYPE ST_RecipeCollectionRead :
+STRUCT
+	TimeStamp		: STRING(50);
+	RecipeCount		: INT;
+	RecipeStorage	: ARRAY[1..100] OF ST_Recipe;
+END_STRUCT
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

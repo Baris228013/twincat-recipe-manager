@@ -21,7 +21,7 @@ VAR_INPUT
 	stRecipe	: ST_Recipe;
 END_VAR
 VAR
-	_index 		: INT;
+	_index 		: INT := 1;
 END_VAR
 ]]></Declaration>
       <Implementation>
@@ -34,8 +34,8 @@ FOR _index := 1 TO _recipeCollection.RecipeCount DO
 END_FOR
 
 
-IF stRecipe.RecipeID > 0 AND LEN(stRecipe.RecipeName) < 50 AND stRecipe.Acceleration < 100.0
-	AND stRecipe.Deceleration < 100.0 AND stRecipe.Velocity < 1000.0 AND stRecipe.Velocity > 0.0
+IF stRecipe.RecipeID > 0 AND LEN(stRecipe.RecipeName) < 50 AND stRecipe.Acceleration < 200.0
+	AND stRecipe.Deceleration < 200.0 AND stRecipe.Velocity < 1000.0 AND stRecipe.Velocity > 0.0
 	AND stRecipe.TimeOut > T#0S THEN
 	_ValidateRecipe := TRUE;
 ELSE
@@ -55,7 +55,7 @@ END_VAR
       <Implementation>
         <ST><![CDATA[AddRecipe := FALSE;
 IF  _recipeCollection.RecipeCount < UPPER_BOUND(_recipeCollection.RecipeStorage, 1) THEN
-	IF _ValidateRecipe(stRecipe) THEN
+	IF _ValidateRecipe(stRecipe := stRecipe) THEN
 		stRecipe.RecipeValid := TRUE;
 		_recipeCollection.RecipeStorage[_recipeCollection.RecipeCount+1] := stRecipe;
 		_recipeCollection.RecipeCount := _recipeCollection.RecipeCount +1;

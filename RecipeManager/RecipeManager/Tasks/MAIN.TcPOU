@@ -5,10 +5,144 @@
 VAR
 	fbJsonStorageManager	:	FB_JsonStorageManager;
 	fbRecipeManager			:	FB_RecipeManager(iStorageHandler := fbJsonStorageManager); 
+	
+	fillThemAll				: BOOL := FALSE;
+	addRecipes 				: BOOL := FALSE;
+	deleteRecipe 			: BOOL := FALSE;
+	backUpRecipes 			: BOOL := FALSE;
+	downloadBackupRecipes 	: BOOL := FALSE;
+	
+	recipe1 : ST_Recipe;  
+	recipe2 : ST_Recipe;
+ 	recipe3 : ST_Recipe;
+	recipe4 : ST_Recipe;  
+	recipe5 : ST_Recipe;
+	recipe6 : ST_Recipe;
+	recipe7 : ST_Recipe;
+	recipe8 : ST_Recipe;
+	recipe9 : ST_Recipe;
+	recipe10 : ST_Recipe;
+  
 END_VAR
 ]]></Declaration>
     <Implementation>
-      <ST><![CDATA[]]></ST>
+      <ST><![CDATA[IF fillThemAll THEN
+
+	recipe1.Acceleration	:= 120.0;
+	recipe1.Deceleration	:= 120.0;	
+	recipe1.RecipeID		:= 1;
+	recipe1.RecipeName		:= 'Recipe1';
+	recipe1.RecipeValid		:= FALSE;
+	recipe1.TimeOut			:= T#11S;
+	recipe1.Velocity 		:= 240.0;
+	
+	recipe2.Acceleration := 121.0;
+	recipe2.Deceleration := 121.0;	
+	recipe2.RecipeID     := 2;
+	recipe2.RecipeName   := 'Recipe2';
+	recipe2.RecipeValid  := FALSE;
+	recipe2.TimeOut      := T#12S;
+	recipe2.Velocity     := 242.0;
+	
+	recipe3.Acceleration := 122.0;
+	recipe3.Deceleration := 122.0;	
+	recipe3.RecipeID     := 3;
+	recipe3.RecipeName   := 'Recipe3';
+	recipe3.RecipeValid  := FALSE;
+	recipe3.TimeOut      := T#13S;
+	recipe3.Velocity     := 244.0;
+	
+	recipe4.Acceleration := 123.0;
+	recipe4.Deceleration := 123.0;	
+	recipe4.RecipeID     := 4;
+	recipe4.RecipeName   := 'Recipe4';
+	recipe4.RecipeValid  := FALSE;
+	recipe4.TimeOut      := T#14S;
+	recipe4.Velocity     := 246.0;
+	
+	recipe5.Acceleration := 124.0;
+	recipe5.Deceleration := 124.0;	
+	recipe5.RecipeID     := 5;
+	recipe5.RecipeName   := 'Recipe5';
+	recipe5.RecipeValid  := FALSE;
+	recipe5.TimeOut      := T#15S;
+	recipe5.Velocity     := 248.0;
+	
+	recipe6.Acceleration := 125.0;
+	recipe6.Deceleration := 125.0;	
+	recipe6.RecipeID     := 6;
+	recipe6.RecipeName   := 'Recipe6';
+	recipe6.RecipeValid  := FALSE;
+	recipe6.TimeOut      := T#16S;
+	recipe6.Velocity     := 250.0;
+	
+	recipe7.Acceleration := 126.0;
+	recipe7.Deceleration := 126.0;	
+	recipe7.RecipeID     := 7;
+	recipe7.RecipeName   := 'Recipe7';
+	recipe7.RecipeValid  := FALSE;
+	recipe7.TimeOut      := T#17S;
+	recipe7.Velocity     := 252.0;
+	
+	recipe8.Acceleration := 127.0;
+	recipe8.Deceleration := 127.0;	
+	recipe8.RecipeID     := 8;
+	recipe8.RecipeName   := 'Recipe8';
+	recipe8.RecipeValid  := FALSE;
+	recipe8.TimeOut      := T#18S;
+	recipe8.Velocity     := 254.0;
+	
+	recipe9.Acceleration := 128.0;
+	recipe9.Deceleration := 128.0;	
+	recipe9.RecipeID     := 9;
+	recipe9.RecipeName   := 'Recipe9';
+	recipe9.RecipeValid  := FALSE;
+	recipe9.TimeOut      := T#19S;
+	recipe9.Velocity     := 256.0;
+	
+	recipe10.Acceleration := 129.0;
+	recipe10.Deceleration := 129.0;	
+	recipe10.RecipeID     := 10;
+	recipe10.RecipeName   := 'Recipe10';
+	recipe10.RecipeValid  := FALSE;
+	recipe10.TimeOut      := T#20S;
+	recipe10.Velocity     := 258.0;
+	
+	fillThemAll := FALSE;
+END_IF
+	
+IF addRecipes THEN
+	IF fbRecipeManager.AddRecipe( stRecipe := recipe1) AND
+	    fbRecipeManager.AddRecipe( stRecipe := recipe2) AND
+		fbRecipeManager.AddRecipe( stRecipe := recipe3) AND
+		fbRecipeManager.AddRecipe( stRecipe := recipe4) AND
+		fbRecipeManager.AddRecipe( stRecipe := recipe5) AND
+		fbRecipeManager.AddRecipe( stRecipe := recipe6) AND
+		fbRecipeManager.AddRecipe( stRecipe := recipe7) AND
+		fbRecipeManager.AddRecipe( stRecipe := recipe8) AND
+		fbRecipeManager.AddRecipe( stRecipe := recipe9) AND
+		fbRecipeManager.AddRecipe( stRecipe := recipe10) THEN
+	addRecipes := FALSE;
+	END_IF
+END_IF
+
+IF deleteRecipe THEN
+	fbRecipeManager.DeleteRecipe(RecipeID := recipe7.RecipeID) ;
+deleteRecipe := FALSE;	
+END_IF
+
+
+IF backUpRecipes THEN 
+	IF fbRecipeManager.SaveToStorage() THEN
+		backUpRecipes := FALSE;
+	END_IF
+END_IF
+
+IF downloadBackupRecipes THEN 
+	IF fbRecipeManager.LoadFromStorage() THEN
+	downloadBackupRecipes := FALSE;
+	END_IF
+END_IF]]></ST>
     </Implementation>
   </POU>
 </TcPlcObject>

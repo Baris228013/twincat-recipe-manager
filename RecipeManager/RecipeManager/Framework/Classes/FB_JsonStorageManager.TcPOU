@@ -15,9 +15,10 @@ VAR
 	loadIndex	: INT;
 	
 	sTimeStamp	: STRING;
+	sLastReadTimeStamp : STRING;
 	
-	sJsonToWrite	: STRING;
-	sJsonFromRead	: STRING;
+	sJsonToWrite	: STRING(5000);
+	sJsonFromRead	: STRING(5000);
 	
 	fbFileOpen	: FB_FILEOPEN;
 	fbFileWrite	: FB_FILEWRITE;
@@ -75,7 +76,7 @@ CASE eStateRead OF
     E_StateRead.OpenFile:
 		
 		fbFileOpen( sNetId := '',
-				sPathName := 'C:\Users\gimba_b2bk\Desktop\Git\recipe_storage\recipes.json',
+				sPathName := 'C:\Users\gimba_b2bk\Desktop\Git\recipes.json',
 				nMode := FOPEN_MODEREAD,
 				ePath := PATH_GENERIC,
 				bExecute := _bExecuteOpenRead,
@@ -163,14 +164,14 @@ CASE eStateWrite OF
 			_bReqWrite := FALSE;
 			_bWriteActive := TRUE;
 			eStateWrite:=E_StateWrite.OpenFile;
-			_cbLen := LEN(sJsonToWrite);
+			_cbLen := LEN2(ADR(sJsonToWrite));
 			_bExecuteOpenWrite := TRUE;
 		END_IF 
 
     E_StateWrite.OpenFile:
 		
 		fbFileOpen( sNetId := '',
-				sPathName := 'C:\Users\gimba_b2bk\Desktop\Git\recipe_storage\recipes.json',
+				sPathName := 'C:\Users\gimba_b2bk\Desktop\Git\recipes.json',
 				nMode := FOPEN_MODEWRITE,
 				ePath := PATH_GENERIC,
 				bExecute := _bExecuteOpenWrite,
@@ -247,6 +248,9 @@ METHOD LoadFromStorage : BOOL
 VAR_IN_OUT
 	iCollection	: ST_RecipeCollection;
 END_VAR
+VAR
+	iCollectionRead	: ST_RecipeCollectionRead;
+END_VAR
 ]]></Declaration>
       <Implementation>
         <ST><![CDATA[CASE eStateFromStorage OF
@@ -257,7 +261,7 @@ END_VAR
 		eStateFromStorage := E_StateFromStorage.ReadJson;
 
 	E_StateFromStorage.ReadJson:
-	
+		
 		_retValRead 	:= _ReadFile();
 		IF _retValRead THEN 
 			MEMSET(ADR(iCollection.RecipeStorage), 0, SIZEOF(iCollection.RecipeStorage));
@@ -266,22 +270,27 @@ END_VAR
 	
 	E_StateFromStorage.ParseJson: 
 	
-		fbJsonDataType.SetSymbolFromJson(
+		IF fbJsonDataType.SetSymbolFromJson(
 			sJson := sJsonFromRead,
-			sDatatype := 'RecipeCount',
-			nData := SIZEOF(iCollection.RecipeCount),
-			pData := ADR(iCollection.RecipeCount)
-		);
+			sDatatype := 'ST_RecipeCollectionRead',
+			nData := SIZEOF(iCollectionRead),
+			pData := ADR(iCollectionRead)
+		) THEN
 		
-		fbJsonDataType.SetSymbolFromJson(
-			sJson := sJsonFromRead,
-			sDatatype := 'Collection',
-			nData := SIZEOF(iCollection.RecipeStorage),
-			pData := ADR(iCollection.RecipeStorage)
-		);
+		iCollection.RecipeCount := iCollectionRead.RecipeCount;
+		iCollection.RecipeStorage := iCollectionRead.RecipeStorage;
+		sLastReadTimeStamp := iCollectionRead.TimeStamp;
 		
 		LoadFromStorage := TRUE;
-		eStateFromStorage := E_StateFromStorage.Idle;	
+		eStateFromStorage := E_StateFromStorage.Idle;	 
+		ELSE
+			eStateFromStorage := E_StateFromStorage.Error;
+		END_IF
+		
+		
+		
+		
+		
 ELSE
     eStateFromStorage := E_StateFromStorage.Idle;
 END_CASE
@@ -295,7 +304,10 @@ METHOD SaveToStorage : BOOL
 VAR_INPUT
 	iCollection	: ST_RecipeCollection;
 END_VAR
-]]></Declaration>
+VAR
+	timeFileTime   : T_FILETIME64;
+	timeSystemTime : TIMESTRUCT;
+END_VAR]]></Declaration>
       <Implementation>
         <ST><![CDATA[(*SAX Writer Json veya XML verisini parca parca yani bir stream olarak olusturan bir yazicidir*)
 SaveToStorage := FALSE;
@@ -309,12 +321,16 @@ E_StateToStorage.Idle:
 	
 E_StateToStorage.CreateJson:
 
-	fbJsonSaxWriter.StartObject();		
-	sTimeStamp := ULINT_TO_STRING(F_GetSystemTime()); 
+	fbJsonSaxWriter.StartObject();
+	
+	timeFileTime := F_GetSystemTime();	
+	timeSystemTime := FILETIME64_TO_SYSTEMTIME(timeFileTime);
+	sTimeStamp := SYSTEMTIME_TO_STRING(timeSystemTime); 
+	
 	fbJsonSaxWriter.AddKeyString('TimeStamp', sTimeStamp);  
 	fbJsonSaxWriter.AddKeyNumber('RecipeCount', iCollection.RecipeCount); 
 	
-	fbJsonSaxWriter.AddKey('Collection'); 
+	fbJsonSaxWriter.AddKey('RecipeStorage'); 
 	
 	fbJsonSaxWriter.StartArray(); 
 	FOR saveIndex := 1 TO iCollection.RecipeCount DO  
